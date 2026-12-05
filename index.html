@@ -59,6 +59,8 @@ header h1 small.bump{animation:bump .5s}
 .item.hot{border-color:var(--c);box-shadow:0 0 0 5px color-mix(in srgb,var(--c) 30%,transparent),0 0 30px color-mix(in srgb,var(--c) 70%,transparent)}
 .item.pulled{transition:left .14s ease-out,top .14s ease-out}
 .item.apart{transition:left .5s cubic-bezier(.2,1.5,.4,1),top .5s cubic-bezier(.2,1.5,.4,1)}
+.item.ping{animation:ping .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes ping{40%{transform:scale(1.28) rotate(-6deg)}70%{transform:scale(.94)}}
 .item.magnet{border-color:var(--c)}
 .item.magnet .e{filter:drop-shadow(0 0 7px var(--c))}
 .item.shake{animation:shake .45s}
@@ -119,6 +121,9 @@ header h1 small.bump{animation:bump .5s}
 .tilt img{display:block;width:min(84vw,400px);border-radius:24px;box-shadow:0 24px 70px rgba(0,0,0,.65),0 0 0 3px rgba(255,255,255,.12);opacity:0;transform:scale(.2) rotate(-18deg);filter:brightness(2.5) blur(8px);transition:opacity 1.1s,transform 1.4s cubic-bezier(.2,1.4,.35,1),filter 1.4s}
 .tilt img.in{opacity:1;transform:none;filter:none;animation:imgfloat 4.5s ease-in-out 1.4s infinite}
 @keyframes imgfloat{50%{transform:translateY(-10px)}}
+#comps{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:420px;margin:8px auto 14px}
+#comps>span{display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:14px;background:rgba(255,255,255,.12);border:2px solid var(--c);font-weight:700;font-size:14px;animation:chipIn .6s cubic-bezier(.2,1.6,.4,1) backwards;animation-delay:var(--d)}
+#comps .e{font-size:20px}
 .t{opacity:0;transition:opacity .8s}
 .t.in{opacity:1}
 </style>
@@ -134,6 +139,7 @@ header h1 small.bump{animation:bump .5s}
   <div id="field"><div class="empty" id="empty">Нажимай на элементы внизу —<br>они появятся здесь.<br>Перетащи один на другой, чтобы соединить ✨</div></div>
   <div class="bar">
     <button class="btn" id="hintBtn">💡 Подсказка</button>
+    <button class="btn" id="restartBtn">🔄 Заново</button>
     <span class="sp"></span>
     <button class="btn" id="clearBtn">🧹 Очистить поле</button>
   </div>
@@ -144,7 +150,7 @@ header h1 small.bump{animation:bump .5s}
 <div id="intro">
   <div class="big">🧪</div>
   <h2 id="ititle"></h2>
-  <p>Соединяй элементы друг с другом и открывай новые: вода и песок дают грязь, огонь и песок дают стекло. Сделай 7 открытий по цепочке — и в конце тебя ждёт сюрприз 🎁</p>
+  <p>Соединяй элементы друг с другом и открывай новые: вода и песок дают грязь, а грязь и огонь — пластик. Сделай 7 открытий по цепочке — и в конце тебя ждёт сюрприз 🎁</p>
   <button class="btn pri" id="startBtn">Начать</button>
 </div>
 
@@ -155,6 +161,7 @@ header h1 small.bump{animation:bump .5s}
   <div class="stage" id="stage"><div class="tilt" id="tilt"><img id="fimg" src="gift.jpg" alt="Подарок"></div></div>
   <div class="t" id="ft2">
     <h2 id="fh2"></h2>
+    <div id="comps"></div>
     <p class="sub" id="fsub"></p>
     <button class="btn pri" id="againBtn">Сыграть ещё раз</button>
   </div>
@@ -165,20 +172,20 @@ header h1 small.bump{animation:bump .5s}
 <script>
 // ===== НАСТРОЙКИ (можно менять) =====
 var NAME = "";  // имя, например "Лия" — подставится в финале
-var FINAL_TEXT = "Он уже ждёт тебя. Те самые гномы как раз тащат его в коробке.";
+var FINAL_TEXT = "Посмотри, что ты собрала. Догадаешься, что внутри?";
 
 var EL = {
   "Вода":["💧","#4aa8ff"],"Огонь":["🔥","#ff6a2b"],"Земля":["🌍","#8b6b3e"],"Воздух":["💨","#7cc7f5"],
-  "Песок":["🏖️","#f2b94d"],"Грязь":["🟤","#8a5a36"],"Стекло":["🪟","#35c9c9"],"Металл":["🔩","#8f9bb0"],
-  "Энергия":["⚡","#f5c400"],"Мотор":["⚙️","#ff8f2b"],"Пластик":["🧴","#ff5fa8"],"3D-принтер":["🖨️","#8b5cf6"],
-  "Пар":["♨️","#9bb4c6"],"Облако":["☁️","#8ab6ff"],"Лампочка":["💡","#ffcf33"]
+  "Песок":["🏖️","#f2b94d"],"Грязь":["🟤","#8a5a36"],"Металл":["🔩","#8f9bb0"],
+  "Энергия":["⚡","#f5c400"],"Мотор":["⚙️","#ff8f2b"],"Пластик":["🧴","#ff5fa8"],"Коробка":["📦","#8b5cf6"],
 };
 var BASE = ["Вода","Огонь","Земля","Воздух"];
 var KEY = [
   ["Земля","Воздух","Песок"],["Песок","Вода","Грязь"],["Грязь","Огонь","Пластик"],
-  ["Земля","Огонь","Металл"],["Огонь","Воздух","Энергия"],["Металл","Энергия","Мотор"],["Мотор","Пластик","3D-принтер"]
+  ["Земля","Огонь","Металл"],["Огонь","Воздух","Энергия"],["Металл","Энергия","Мотор"],["Мотор","Пластик","Коробка"]
 ];
-var EXTRA = [["Песок","Огонь","Стекло"],["Вода","Огонь","Пар"],["Вода","Воздух","Облако"],["Земля","Вода","Грязь"],["Стекло","Энергия","Лампочка"]];
+var PARTS = [];
+var EXTRA = [];
 var R = {};
 KEY.concat(EXTRA).forEach(function(r){R[[r[0],r[1]].sort().join("+")]=r[2]});
 
@@ -254,7 +261,7 @@ function lightSlot(n,silent){
   if(!silent){s.classList.add("land");setTimeout(function(){s.classList.remove("land")},900)}
 }
 function renderCount(bump){
-  var n=Object.keys(keyDone).length;$("cnt").textContent="Шаг "+n+" из "+KEY.length;
+  var n=Object.keys(keyDone).length;$("cnt").textContent="Шаг "+n+" из "+KEY.length+"";
   if(bump){$("cnt").classList.remove("bump");void $("cnt").offsetWidth;$("cnt").classList.add("bump")}
 }
 function renderTray(newName){
@@ -282,6 +289,17 @@ function renderTray(newName){
 function toField(cx,cy){var r=field.getBoundingClientRect();return{x:cx-r.left,y:cy-r.top}}
 
 function spawn(name,x,y,cls){
+  /* на поле может быть только один элемент каждого вида */
+  var ex=items().filter(function(o){return o.dataset.name===name})[0];
+  if(ex){
+    if(!cls){ /* из списка: не дублируем, а подсвечиваем уже лежащий */
+      ex.classList.remove("ping");void ex.offsetWidth;ex.classList.add("ping");
+      setTimeout(function(){ex.classList.remove("ping")},700);
+      var m=mid(ex);ring(m.x,m.y,col(name),70);burst(m.x,m.y,col(name),10,3);
+      return ex;
+    }
+    ex.remove(); /* новый результат заменяет старый */
+  }
   var r=field.getBoundingClientRect();x=clamp(x,42,r.width-42);y=clamp(y,42,r.height-42);
   var d=document.createElement("div");d.className="item"+(cls?" "+cls:"");d.dataset.name=name;d.dataset.id=++uid;
   d.style.setProperty("--c",col(name));d.style.left=x+"px";d.style.top=y+"px";
@@ -396,7 +414,8 @@ function combine(a,b){
     if(!found[res]){
       found[res]=1;var isKey=KEY.some(function(r){return r[2]===res});
       if(isKey)keyDone[res]=1;save();renderTray(res);hint(true);
-      toast("✨ Новое открытие: "+res+"!");
+      var isPart=PARTS.indexOf(res)>=0;if(isPart)renderCount(true);
+      toast(isPart?("🔧 Новая деталь: "+res+"!"):("✨ Новое открытие: "+res+"!"));
       if(isKey){setTimeout(function(){pin(res,it)},RM?10:650)}
     }
   };
@@ -417,7 +436,7 @@ function pin(res,srcEl){
     cancelAnimationFrame(raf);f.remove();
     var m=mid(slot);lightSlot(res);ring(m.x,m.y,"#f6b042",60);burst(m.x,m.y,"#f6b042",24,5);burst(m.x,m.y,col(res),14,4);
     renderCount(true);vib(25);
-    if(res==="3D-принтер")setTimeout(finale,900);
+    if(res==="Коробка")setTimeout(finale,900);
   };
 }
 
@@ -438,10 +457,14 @@ function finale(){
     setTimeout(showFinal,RM?10:320);
   },RM?10:sl.length*110+300);
 }
+function buildComps(){
+  $("comps").innerHTML=["Пластик","Энергия","Мотор"].concat(PARTS.filter(function(x){return found[x]})).map(function(n,i){return '<span style="--c:'+col(n)+';--d:'+(2.8+i*.18)+'s"><span class="e">'+EL[n][0]+'</span>'+n+'</span>'}).join("");
+}
 function showFinal(){
   var f=$("final");f.classList.add("show");f.scrollTop=0;requestAnimationFrame(function(){f.classList.add("vis")});
   split($("ftitle"),NAME?(NAME+", ты справилась!"):"Ты справилась!",.3);
-  split($("fh2"),"Это 3D-принтер! 🖨️",0);
+  split($("fh2"),"Что внутри коробки? 📦",0);
+  buildComps();
   $("fsub").textContent=FINAL_TEXT;
   setTimeout(function(){$("fimg").classList.add("in")},RM?10:900);
   setTimeout(function(){$("ft2").classList.add("in")},RM?10:2600);
@@ -463,12 +486,19 @@ $("final").addEventListener("pointerleave",function(){$("tilt").style.transform=
 $("hintBtn").onclick=function(){hint(false)};
 $("clearBtn").onclick=function(){items().forEach(function(o,i){o.animate([{transform:"scale(1)",opacity:1},{transform:"scale(0) rotate(90deg)",opacity:0}],{duration:260,delay:i*25,fill:"forwards"}).onfinish=function(){o.remove()}});$("empty").style.display=""};
 $("startBtn").onclick=function(){var i=$("intro");i.classList.add("out");setTimeout(function(){i.style.display="none"},750)};
-$("againBtn").onclick=function(){
+function restart(){
   found={};keyDone={};BASE.forEach(function(n){found[n]=1});save();
   var f=$("final");f.classList.remove("vis");setTimeout(function(){f.classList.remove("show")},1000);
   $("fimg").classList.remove("in");$("ft2").classList.remove("in");
   items().forEach(function(o){o.remove()});$("empty").style.display="";
   renderTray.first=false;renderTray();buildChain();renderCount();hint(true);
+}
+$("againBtn").onclick=restart;
+$("restartBtn").onclick=function(){
+  var b=this;
+  if(b.dataset.sure){clearTimeout(b.t);delete b.dataset.sure;b.textContent="🔄 Заново";restart();return}
+  b.dataset.sure=1;b.textContent="Точно? Нажми ещё раз";
+  b.t=setTimeout(function(){delete b.dataset.sure;b.textContent="🔄 Заново"},2800);
 };
 
 /* ================= Старт ================= */
